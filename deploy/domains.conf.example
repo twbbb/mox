@@ -1,0 +1,17 @@
+# Mox 动态配置模板（sconf 格式，必须使用 Tab 缩进，注释独占一行，不要给字符串加引号）
+# 线上路径：/home/ubuntu/mox/config/domains.conf
+# 说明：不在 Mox 侧配置出站 DKIM，由腾讯云 SES 统一签名；所有外发邮件经 tencent_ses 中继投递
+
+Domains:
+	mail.westian.cn: nil
+
+Accounts:
+	me:
+		Domain: mail.westian.cn
+		Destinations:
+			me@mail.westian.cn: nil
+			@mail.westian.cn: nil
+
+Routes:
+	-
+		Transport: tencent_ses

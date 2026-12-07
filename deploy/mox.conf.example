@@ -1,0 +1,67 @@
+# Mox 静态配置模板（sconf 格式，必须使用 Tab 缩进，注释独占一行，不要给字符串加引号）
+# 线上路径：/home/ubuntu/mox/config/mox.conf
+# 真实密码请从 code_knowledge/99_密码证书/mox/ses-smtp-password 填入 __SES_SMTP_PASSWORD__，严禁提交到 git
+
+DataDir: ../data
+LogLevel: info
+User: ubuntu
+NoFixPermissions: true
+Hostname: mx.westian.cn
+NoOutgoingDMARCReports: true
+NoOutgoingTLSReports: true
+AdminPasswordFile: adminpasswd
+
+Postmaster:
+	Account: me
+	Mailbox: Postmaster
+
+Transports:
+	tencent_ses:
+		Submissions:
+			Host: smtp.qcloudmail.com
+			Port: 465
+			Auth:
+				Username: me@mail.westian.cn
+				Password: __SES_SMTP_PASSWORD__
+				Mechanisms:
+					- PLAIN
+					- LOGIN
+
+Listeners:
+	public:
+		IPs:
+			- 0.0.0.0
+		NATIPs:
+			- 106.52.85.192
+		TLS:
+			KeyCerts:
+				-
+					CertFile: tls/fullchain.pem
+					KeyFile: tls/privkey.pem
+		SMTP:
+			Enabled: true
+			Port: 25
+		Submissions:
+			Enabled: true
+			Port: 465
+		IMAPS:
+			Enabled: true
+			Port: 993
+	internal:
+		IPs:
+			- 127.0.0.1
+		Hostname: mx.westian.cn
+		AccountHTTP:
+			Enabled: true
+			Port: 18080
+			Path: /account/
+			Forwarded: true
+		WebmailHTTP:
+			Enabled: true
+			Port: 18080
+			Path: /
+			Forwarded: true
+		AdminHTTP:
+			Enabled: true
+			Port: 18081
+			Path: /admin/

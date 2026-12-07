@@ -27,3 +27,11 @@
 /upgrade*-verifydata.*.pprof
 /upgrade*-openaccounts.*.pprof
 /website/html/
+
+# 自建部署构建产物与真实配置/密钥（严禁入 git）
+/deploy/dist/
+/deploy/*.secret
+/deploy/mox.conf
+/deploy/domains.conf
+/deploy/adminpasswd
+/deploy/tls/
