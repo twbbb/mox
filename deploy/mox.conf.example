@@ -59,7 +59,7 @@ Listeners:
 		WebmailHTTP:
 			Enabled: true
 			Port: 18080
-			Path: /
+			Path: /mail/
 			Forwarded: true
 		AdminHTTP:
 			Enabled: true

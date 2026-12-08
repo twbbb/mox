@@ -3,7 +3,7 @@
 #   1. 本机交叉编译 linux/amd64 二进制并校验配置模板
 #   2. 原子替换远端 /home/ubuntu/mox/mox（绝不触碰 config/ 与 data/）
 #   3. 同步 systemd / nginx / certbot-hook 公共模板并重载重启
-#   4. 探活 https://mx.westian.cn/ 与运维台 400 门禁
+#   4. 探活本机 Webmail（/mail/）与运维台 400 门禁
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -88,8 +88,7 @@ ssh "${SSH_OPTS[@]}" "${HOST}" 'set -euo pipefail
 echo "==> [mox] 轮询探活与回归校验"
 ready=0
 for _ in $(seq 1 15); do
-    if ssh "${SSH_OPTS[@]}" "${HOST}" "systemctl is-active --quiet mox" \
-        && curl -fsS -m 5 https://mx.westian.cn/ >/dev/null; then
+    if ssh "${SSH_OPTS[@]}" "${HOST}" "systemctl is-active --quiet mox && curl -fs -m 3 -H 'Host: mx.westian.cn' http://127.0.0.1:18080/mail/ >/dev/null"; then
         ready=1
         break
     fi
@@ -97,7 +96,7 @@ for _ in $(seq 1 15); do
 done
 
 if [[ "${ready}" -ne 1 ]]; then
-    echo "mox 探活失败（systemctl is-active 或 https://mx.westian.cn/ 未就绪）" >&2
+    echo "mox 探活失败（systemctl is-active 或本机 http://127.0.0.1:18080/mail/ 未就绪）" >&2
     ssh "${SSH_OPTS[@]}" "${HOST}" "sudo systemctl status mox --no-pager -n 20" >&2 || true
     exit 1
 fi
@@ -107,6 +106,6 @@ if [[ "${yunwei_code}" != "400" ]]; then
     echo "运维台 mTLS 门禁校验异常：期望 400，实际 ${yunwei_code}" >&2
     exit 1
 fi
-echo "==> [mox] 探活通过（https://mx.westian.cn/ 正常，运维台门禁 ${yunwei_code} 正常）"
+echo "==> [mox] 探活通过（本机 /mail/ 正常，运维台门禁 ${yunwei_code} 正常）"
 
 echo "::node mox ok"

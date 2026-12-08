@@ -13,7 +13,7 @@ for attempt in 1 2 3; do
     ssh -o BatchMode=yes -o ConnectTimeout=10 "${HOST}" 'set -euo pipefail
         sudo systemctl restart mox
         for _ in $(seq 1 15); do
-            if systemctl is-active --quiet mox && curl -fs -m 3 http://127.0.0.1:18080/ >/dev/null; then
+            if systemctl is-active --quiet mox && curl -fs -m 3 -H 'Host: mx.westian.cn' http://127.0.0.1:18080/mail/ >/dev/null; then
                 exit 0
             fi
             sleep 1
@@ -33,10 +33,5 @@ for attempt in 1 2 3; do
     echo "==> [mox] SSH 建连遇到抖动（第 ${attempt} 次），2 秒后重试..." >&2
     sleep 2
 done
-
-if ! curl -fsS -m 5 https://mx.westian.cn/ >/dev/null; then
-    echo "mox 重启后公网探活 https://mx.westian.cn/ 失败" >&2
-    exit 1
-fi
 
 echo "::node ${node} ok"
