@@ -38,9 +38,11 @@ trap 'rm -rf "${TMP_DIR}"' EXIT
 
 mkdir -p "${TMP_DIR}/config/tls" "${TMP_DIR}/data"
 
-# 本机可能不存在 ubuntu 用户，校验时替换为当前用户以完整走通 PrepareStaticConfig 与 ParseDynamicConfig
+# 本机可能不存在 ubuntu 用户，校验时替换为当前用户；同时用 RFC 5737 示例 IP 替换公网 IP 占位符，以完整走通 PrepareStaticConfig 与 ParseDynamicConfig
 CURRENT_USER="$(id -un)"
-sed "s/^User: ubuntu$/User: ${CURRENT_USER}/" "${SCRIPT_DIR}/mox.conf.example" > "${TMP_DIR}/config/mox.conf"
+sed -e "s/^User: ubuntu$/User: ${CURRENT_USER}/" \
+    -e "s/__YW_PUBLIC_IP__/203.0.113.10/g" \
+    "${SCRIPT_DIR}/mox.conf.example" > "${TMP_DIR}/config/mox.conf"
 cp "${SCRIPT_DIR}/domains.conf.example" "${TMP_DIR}/config/domains.conf"
 touch "${TMP_DIR}/config/adminpasswd"
 

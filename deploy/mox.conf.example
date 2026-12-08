@@ -1,6 +1,6 @@
 # Mox 静态配置模板（sconf 格式，必须使用 Tab 缩进，注释独占一行，不要给字符串加引号）
 # 线上路径：/home/ubuntu/mox/config/mox.conf
-# 真实密码请从 code_knowledge/99_密码证书/mox/ses-smtp-password 填入 __SES_SMTP_PASSWORD__，严禁提交到 git
+# 真实密码请从 code_knowledge/99_密码证书/mox/ses-smtp-password 填入 __SES_SMTP_PASSWORD__，公网 IP 填入 __YW_PUBLIC_IP__，严禁提交到 git
 
 DataDir: ../data
 LogLevel: info
@@ -32,7 +32,7 @@ Listeners:
 		IPs:
 			- 0.0.0.0
 		NATIPs:
-			- 106.52.85.192
+			- __YW_PUBLIC_IP__
 		TLS:
 			KeyCerts:
 				-

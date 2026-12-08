@@ -10,7 +10,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOST="${MOX_HOST:-yw}"
 REMOTE_DIR="/home/ubuntu/mox"
 BIN_PATH="${SCRIPT_DIR}/dist/mox-linux-amd64"
-YUNWEI_IP="106.52.85.192"
+YUNWEI_IP="${YUNWEI_IP:-$(ssh -G "${HOST}" 2>/dev/null | awk '/^hostname /{print $2; exit}' || true)}"
+if [[ ! "${YUNWEI_IP}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    echo "无法从 SSH 配置解析 ${HOST} 的有效公网 IP（当前值: '${YUNWEI_IP}'），请检查 ~/.ssh/config 或通过 YUNWEI_IP 环境变量指定" >&2
+    exit 1
+fi
 
 CTL_DIR="$(mktemp -d)"
 CTL_SOCK="${CTL_DIR}/ssh.sock"
@@ -39,6 +43,12 @@ ensure_ssh() {
     done
 }
 
+sync_root_file() {
+    local src="$1"
+    local dst="$2"
+    rsync -az -e "ssh ${SSH_OPTS[*]}" --rsync-path="sudo rsync" "${src}" "${HOST}:${dst}"
+}
+
 echo "::node mox start"
 
 echo "==> [mox] 编译最新 linux/amd64 二进制并校验模板"
@@ -56,15 +66,9 @@ rsync -az -e "ssh ${SSH_OPTS[*]}" "${BIN_PATH}" "${HOST}:${REMOTE_DIR}/mox.new"
 ssh "${SSH_OPTS[@]}" "${HOST}" "chmod 755 '${REMOTE_DIR}/mox.new' && mv -f '${REMOTE_DIR}/mox.new' '${REMOTE_DIR}/mox'"
 
 echo "==> [mox] 同步公共系统模板（不触碰 config/、data/ 与 yunwei.conf）"
-rsync -az -e "ssh ${SSH_OPTS[*]}" --rsync-path="sudo rsync" \
-    "${SCRIPT_DIR}/mox.service" \
-    "${HOST}:/etc/systemd/system/mox.service"
-rsync -az -e "ssh ${SSH_OPTS[*]}" --rsync-path="sudo rsync" \
-    "${SCRIPT_DIR}/nginx-mx.westian.cn.conf" \
-    "${HOST}:/etc/nginx/sites-available/mx.westian.cn.conf"
-rsync -az -e "ssh ${SSH_OPTS[*]}" --rsync-path="sudo rsync" \
-    "${SCRIPT_DIR}/certbot-mox-hook.sh" \
-    "${HOST}:/etc/letsencrypt/renewal-hooks/deploy/mox-reload.sh"
+sync_root_file "${SCRIPT_DIR}/mox.service" "/etc/systemd/system/mox.service"
+sync_root_file "${SCRIPT_DIR}/nginx-mx.westian.cn.conf" "/etc/nginx/sites-available/mx.westian.cn.conf"
+sync_root_file "${SCRIPT_DIR}/certbot-mox-hook.sh" "/etc/letsencrypt/renewal-hooks/deploy/mox-reload.sh"
 
 echo "==> [mox] 重载 nginx 并重启 mox 服务"
 ssh "${SSH_OPTS[@]}" "${HOST}" 'set -euo pipefail
